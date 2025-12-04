@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PAS Informatika VIII — Random & Skor Langsung</title>
+  <style>
+    :root { --bg:#f7f8fa; --card:#fff; --ink:#1c2430; --muted:#60707f; --pri:#1565c0; }
+    body { margin:0; font-family:"Segoe UI",system-ui,-apple-system,Arial; color:var(--ink); background:var(--bg); }
+    header { background:linear-gradient(135deg,#1565c0,#0d47a1); color:#fff; padding:20px; }
+    header h1 { margin:0 0 6px; font-size:22px; }
+    header p { margin:2px 0; font-size:13px; opacity:.95; }
+    main { max-width:980px; margin:24px auto; padding:0 16px 24px; }
+    .card { background:var(--card); border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,.08); padding:18px; margin:18px 0; }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    label { font-weight:600; font-size:13px; color:var(--muted); }
+    input[type="text"], select { width:100%; padding:10px 12px; border:1px solid #ccd; border-radius:8px; font-size:14px; }
+    h2 { font-size:18px; margin:10px 0 4px; }
+    .q { border:1px solid #e6e8eb; border-radius:10px; padding:12px; margin:12px 0; background:#fff; }
+    .opts div { margin:6px 0; }
+    .btnbar { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+    button { background:var(--pri); color:#fff; border:none; border-radius:8px; padding:10px 14px; font-weight:600; cursor:pointer; }
+    button.ghost { background:transparent; color:var(--pri); border:1px solid var(--pri); }
+    .result { padding:10px 12px; border-radius:8px; background:#f0f7ff; border:1px solid #cfe3ff; margin-top:10px; }
+    textarea { width:100%; min-height:90px; padding:10px; border:1px solid #ccd; border-radius:8px; font-size:14px; }
+    footer { text-align:center; color:#60707f; font-size:12px; padding:24px 0; }
+    .badge { display:inline-block; background:#eef7ff; color:#1565c0; border:1px solid #dbe9ff; padding:3px 8px; border-radius:999px; font-size:12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ASESMEN SUMATIF AKHIR SEMESTER 1 — Informatika</h1>
+    <p>SMP Islam Al-Kahfi Somalangu • TP 2025/2026 • Selasa, 12 Desember 2025 • 09.15–10.45</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Identitas peserta</h2>
+      <div class="grid2">
+        <div>
+          <label>Nama lengkap</label>
+          <input type="text" id="nama" placeholder="Tuliskan nama kamu" />
+        </div>
+        <div>
+          <label>Kelas</label>
+          <select id="kelas">
+            <option value="">Pilih kelas</option>
+            <option>VIII A</option>
+            <option>VIII B</option>
+            <option>VIII C</option>
+            <option>VIII D</option>
+          </select>
+        </div>
+      </div>
+      <div class="btnbar">
+        <button onclick="startExam()">Mulai ujian</button>
+        <button class="ghost" onclick="resetAll()">Reset</button>
+      </div>
+      <div class="badge" id="timer">Sisa waktu: —</div>
+    </section>
+
+    <section class="card">
+      <h2>Bagian A — Pilihan ganda (acak)</h2>
+      <div id="mcq"></div>
+      <div class="btnbar">
+        <button onclick="grade()">Koreksi & tampilkan skor</button>
+        <button class="ghost" onclick="printPage()">Cetak/Save PDF</button>
+      </div>
+      <div id="scorebox" class="result" style="display:none;"></div>
+    </section>
+
+    <section class="card">
+      <h2>Bagian B — Uraian singkat</h2>
+      <div class="q"><p>1. Bagaimana cara menyimpan file di Microsoft PowerPoint?</p><textarea id="es1"></textarea></div>
+      <div class="q"><p>2. Bagaimana cara memasukkan gambar di Microsoft PowerPoint?</p><textarea id="es2"></textarea></div>
+      <div class="q"><p>3. Bagaimana cara mengetahui spesifikasi komputer/laptop?</p><textarea id="es3"></textarea></div>
+      <div class="q"><p>4. Bagaimana cara membuat cover di Microsoft Word?</p><textarea id="es4"></textarea></div>
+      <div class="q"><p>5. Bagaimana cara melakukan screenshot di komputer/laptop?</p><textarea id="es5"></textarea></div>
+
+      <div class="btnbar">
+        <button onclick="exportAll()">Ekspor gabungan (.txt)</button>
+        <button class="ghost" onclick="printPage()">Cetak/Save PDF</button>
+      </div>
+    </section>
+
+    <footer>
+      <div>© SMP Islam Al-Kahfi Somalangu — PAS Informatika Kelas VIII</div>
+    </footer>
+  </main>
+
+  <script>
+    // Bank soal singkat (contoh, bisa diperluas)
+    const mcqBank = [
+      {q:"Cabang ilmu yang mengedepankan perancangan dan pembuatan sistem komputasi adalah ....", a:["Internet","Informatika","Intranet","Infrared"], key:1},
+      {q:"Yang bukan manfaat TI di sektor pendidikan adalah ....", a:["E-Commerce","Google Classroom","Moodle","Quipper"], key:0},
+      {q:"Untuk menyisipkan gambar dan tabel di Microsoft Word, menu ....", a:["Insert","Home","Page Layout","References"], key:0}
+    ];
+
+    let mcqShuffled = [];
+
+    function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+
+    function prepareMCQ(){
+      mcqShuffled = mcqBank.map(item=>{
+        const opts=item.a.map((t,i)=>({text:t,idx:i}));
+        shuffle(opts);
+        const correctIdx=opts.findIndex(o=>o.idx===item.key);
+        return {q:item.q,options:opts,correctIdx};
+      });
+      shuffle(mcqShuffled);
+    }
+
+    function renderMCQ(){
+      const wrap=document.getElementById('mcq');wrap.innerHTML='';
+      mcqShuffled.forEach((item,i)=>{
+        const name='q_'+(i+1);
+        const optsHtml=item.options.map((opt,k)=>`
+          <div><input type="radio" name="${name}" id="${name}_${k}" value="${k}">
+          <label for="${name}_${k}">${String.fromCharCode(65+k)}. ${opt.text}</label></div>`).join('');
+        wrap.innerHTML+=`<div class="q"><p><b>No ${i+1}:</b> ${item.q}</p><div class="opts">${optsHtml}</div></div>`;
+      });
+    }
+
+    function startExam(){prepareMCQ();renderMCQ();}
+
+    function grade(){
+      let correct=0,total=mcqShuffled.length;
+      mcqShuffled.forEach((item,i)=>{
+        const chosen=document.querySelector(`input[name="q_${i+1}"]:checked`);
+        if(chosen && parseInt(chosen.value)===item.correctIdx) correct++;
+      });
+      const percent=Math.round((correct/total)*100);
+      const box=document.getElementById('scorebox');
+      box.innerHTML=`<b>Skor otomatis:</b> ${correct} benar dari ${total} soal (= ${percent}%)`;
+      box.style.display='block';
+    }
+
+    function exportAll(){
+      const nama=document.getElementById('nama').
